@@ -1,0 +1,53 @@
+
+name: Build Lumen Audio APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Lumen-Audio-Android-0.1.0-source.zip'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract project
+        id: locate
+        run: |
+          mkdir extracted
+          unzip -q Lumen-Audio-Android-0.1.0-source.zip -d extracted
+          FILE=$(find extracted -name settings.gradle -print -quit)
+          if [ -z "$FILE" ]; then
+            echo "settings.gradle not found"
+            exit 1
+          fi
+          echo "project_dir=$(dirname "$FILE")" >> "$GITHUB_OUTPUT"
+
+      - name: Build APK
+        run: |
+          gradle -p "${{ steps.locate.outputs.project_dir }}" assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lumen-Audio-APK
+          path: extracted/**/app/build/outputs/apk/debug/*.apk
